@@ -5,23 +5,38 @@ import fs from 'fs';
 const app = express();
 const upload = multer({ dest: 'uploads/' });
 
+// Fake AI model function
 function fakeModel() {
   return { label: 'cat', confidence: 0.92 };
 }
 
-app.post('/uploadImage', upload.single('image'), (req, res) => {
+// Single or multiple uploads
+// Field name: 'images'
+app.post('/uploadImage', upload.array('images', 10), (req, res) => {
   const start = Date.now();
 
-  const result = fakeModel();
+  if (!req.files || req.files.length === 0) {
+    return res.status(400).json({ error: 'No images uploaded' });
+  }
 
-  const response = {
-    ...result,
+  const results = req.files.map((file) => {
+    const modelResult = fakeModel();
+
+    // Clean up uploaded file
+    fs.unlinkSync(file.path);
+
+    return {
+      filename: file.originalname,
+      ...modelResult,
+      size_bytes: file.size,
+    };
+  });
+
+  res.json({
+    results,
     time_ms: Date.now() - start,
-    size_bytes: req.file.size
-  };
-
-  fs.unlinkSync(req.file.path);
-  res.json(response);
+    total_files: req.files.length,
+  });
 });
 
 app.listen(3000, () => {
