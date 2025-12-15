@@ -1,3 +1,6 @@
-curl -w "\nTIME:%{time_total} SIZE:%{size_download}\n" \
-  -F "image=@../images/img1.jpg" \
-  http://localhost:3000/uploadImage
+#!/bin/bash
+
+for img in ../images/*.jpeg ../images/*.jpg; do
+  echo "Uploading $img"
+  curl -X POST -F "image=@$img" http://localhost:3000/uploadImage
+done
